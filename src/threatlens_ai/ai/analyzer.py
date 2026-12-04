@@ -1,6 +1,7 @@
 
 import json
 import re
+import unicodedata
 
 
 class AIAnalyzer:
@@ -14,6 +15,7 @@ class AIAnalyzer:
     MAX_FINDINGS = 50
     MAX_FIELD_LENGTH = 80
     MAX_COUNT = 1_000_000_000
+    MAX_RESPONSE_LENGTH = 8_000
 
     def __init__(self, provider):
         """
@@ -142,9 +144,44 @@ class AIAnalyzer:
             "- Do not identify attackers or invent missing evidence.\n"
             "- Do not provide commands or execute remediation.\n"
             "- Provide a concise explanation and safe investigation steps.\n\n"
+            "Use this response structure:\n"
+            "1. Observation: Explain what the evidence shows.\n"
+            "2. Possible interpretation: Describe plausible explanations "
+            "without presenting assumptions as facts.\n"
+            "3. Uncertainty: State what cannot be determined from the "
+            "available evidence.\n"
+            "4. Safe investigation steps: Suggest practical, non-destructive "
+            "ways to investigate.\n\n"
             "Sanitized findings (JSON):\n"
             f"{findings_json}"
         )
+
+    @staticmethod
+    def _validate_ai_response(response):
+        """Validate and normalize untrusted AI-generated text."""
+
+        if not isinstance(response, str):
+            raise ValueError("The AI provider returned an invalid response.")
+
+        response = response.strip()
+
+        if not response:
+            raise ValueError("The AI provider returned an empty response.")
+
+        if len(response) > AIAnalyzer.MAX_RESPONSE_LENGTH:
+            raise ValueError("The AI response exceeded the length limit.")
+
+        # Allow normal formatting while rejecting other control characters.
+        if any(
+            unicodedata.category(char) == "Cc"
+            and char not in "\n\r\t"
+            for char in response
+        ):
+            raise ValueError(
+                "The AI response contains invalid control characters."
+            )
+
+        return response
 
     def analyze_findings(self, findings):
         """
@@ -187,13 +224,9 @@ class AIAnalyzer:
         prompt = self._build_prompt(sanitized_findings)
 
         try:
-            ai_analysis = self.provider.analyze(prompt)
-
-            if (
-                not isinstance(ai_analysis, str)
-                or not ai_analysis.strip()
-            ):
-                raise ValueError("The AI provider returned an invalid response.")
+            ai_analysis = self._validate_ai_response(
+                self.provider.analyze(prompt)
+            )
 
         except Exception:
             return {
@@ -211,7 +244,7 @@ class AIAnalyzer:
         return {
             "status": "success",
             "is_ai_generated": True,
-            "ai_analysis": ai_analysis.strip(),
+            "ai_analysis": ai_analysis,
             "findings": original_findings,
             "error": None,
             "sanitized_finding_count": len(sanitized_findings),

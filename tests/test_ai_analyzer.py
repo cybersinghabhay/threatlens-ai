@@ -326,3 +326,99 @@ def test_excessively_large_count_is_excluded_from_prompt():
     ])
 
     assert "failed_login_count" not in provider.received_prompt
+
+
+def test_multiline_ai_response_is_preserved():
+    response = (
+        "Observation: Five failed login attempts.\n"
+        "Possible interpretation: Repeated authentication failures.\n"
+        "Uncertainty: The cause is unknown.\n"
+        "Safe investigation steps: Review authentication records."
+    )
+    provider = MockAIProvider(response=response)
+    analyzer = AIAnalyzer(provider)
+
+    result = analyzer.analyze_findings([
+        {
+            "event_type": "repeated_failed_login",
+            "severity": "high",
+        }
+    ])
+
+    assert result["status"] == "success"
+    assert result["ai_analysis"] == response
+
+
+def test_oversized_ai_response_is_rejected():
+    provider = MockAIProvider(
+        response="A" * (AIAnalyzer.MAX_RESPONSE_LENGTH + 1)
+    )
+    analyzer = AIAnalyzer(provider)
+
+    findings = [
+        {
+            "event_type": "repeated_failed_login",
+            "severity": "high",
+        }
+    ]
+
+    result = analyzer.analyze_findings(findings)
+
+    assert result["status"] == "unavailable"
+    assert result["ai_analysis"] is None
+    assert result["findings"] == findings
+
+
+def test_ai_response_with_control_characters_is_rejected():
+    provider = MockAIProvider(
+        response="Security analysis\x00contains invalid content."
+    )
+    analyzer = AIAnalyzer(provider)
+
+    findings = [
+        {
+            "event_type": "repeated_failed_login",
+            "severity": "high",
+        }
+    ]
+
+    result = analyzer.analyze_findings(findings)
+
+    assert result["status"] == "unavailable"
+    assert result["ai_analysis"] is None
+    assert result["findings"] == findings
+
+
+def test_ai_response_with_normal_tabs_and_newlines_is_accepted():
+    response = "Observation:\tRepeated failures.\nUncertainty:\tUnknown."
+    provider = MockAIProvider(response=response)
+    analyzer = AIAnalyzer(provider)
+
+    result = analyzer.analyze_findings([
+        {
+            "event_type": "repeated_failed_login",
+            "severity": "high",
+        }
+    ])
+
+    assert result["status"] == "success"
+    assert result["ai_analysis"] == response
+
+
+def test_ai_response_validation_does_not_modify_findings():
+    provider = MockAIProvider(response="Valid analysis.")
+    analyzer = AIAnalyzer(provider)
+
+    findings = [
+        {
+            "event_type": "repeated_failed_login",
+            "severity": "high",
+            "ip_address": "192.0.2.10",
+        }
+    ]
+
+    original_findings = [dict(finding) for finding in findings]
+
+    analyzer.analyze_findings(findings)
+
+    assert findings == original_findings
