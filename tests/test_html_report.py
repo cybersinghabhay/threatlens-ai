@@ -55,6 +55,32 @@ def test_html_report_escapes_untrusted_content(tmp_path):
     assert html.escape(malicious_value) in content
 
 
+def test_html_report_escapes_ai_generated_html_content(tmp_path):
+    malicious_ai_response = (
+        "Observation: <script>alert('AI test')</script>"
+    )
+
+    report = {
+        "report_type": "security_log_analysis",
+        "ai_analysis": {
+            "status": "success",
+            "is_ai_generated": True,
+            "ai_analysis": malicious_ai_response,
+        },
+    }
+
+    output_file = tmp_path / "ai_security_report.html"
+
+    export_html_report(report, str(output_file))
+
+    content = output_file.read_text(encoding="utf-8")
+
+    # AI output must remain escaped inside the report's JSON section.
+    assert malicious_ai_response not in content
+    assert html.escape(malicious_ai_response) in content
+
+
+
 def test_html_report_displays_summary_and_security_findings(tmp_path):
     report = {
         "report_type": "security_log_analysis",
