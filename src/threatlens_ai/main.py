@@ -1,5 +1,6 @@
 
 import platform
+import unicodedata
 
 from threatlens_ai.directory_integrity import (
     compare_directory_with_baseline,
@@ -22,6 +23,50 @@ from threatlens_ai.finding_explainer import explain_finding
 
 from threatlens_ai.ai.analyzer import AIAnalyzer
 from threatlens_ai.ai.factory import create_ai_provider
+
+
+# Escape terminal control characters without changing the original evidence.
+_TERMINAL_BIDI_CONTROLS = {
+    "\u061c",
+    "\u200e",
+    "\u200f",
+    "\u202a",
+    "\u202b",
+    "\u202c",
+    "\u202d",
+    "\u202e",
+    "\u2066",
+    "\u2067",
+    "\u2068",
+    "\u2069",
+}
+
+
+def _safe_terminal_text(value):
+    """Make terminal control characters visible instead of executing them."""
+
+    safe_chars = []
+
+    for char in str(value):
+        category = unicodedata.category(char)
+
+        if (
+            (category == "Cc" and char != "\n")
+            or category in {"Zl", "Zp"}
+            or char in _TERMINAL_BIDI_CONTROLS
+        ):
+            codepoint = ord(char)
+
+            if codepoint <= 0xFF:
+                safe_chars.append(f"\\x{codepoint:02x}")
+            elif codepoint <= 0xFFFF:
+                safe_chars.append(f"\\u{codepoint:04x}")
+            else:
+                safe_chars.append(f"\\U{codepoint:08x}")
+        else:
+            safe_chars.append(char)
+
+    return "".join(safe_chars)
 
 
 def main():
@@ -238,10 +283,13 @@ def main():
                 if choice == "9":
                     print("\nSecurity Log Analysis Report")
                     print("=" * 35)
-                    print(f"Log file: {report['file_path']}")
+                    print(
+                        f"Log file: "
+                        f"{_safe_terminal_text(report['file_path'])}"
+                    )
                     print(
                         f"Generated at (UTC): "
-                        f"{report['generated_at_utc']}"
+                        f"{_safe_terminal_text(report['generated_at_utc'])}"
                     )
 
                     print("\nSummary:")
@@ -256,7 +304,10 @@ def main():
                         for ip_address, count in (
                             report["source_ip_counts"].items()
                         ):
-                            print(f"  {ip_address}: {count}")
+                            print(
+                                f"  {_safe_terminal_text(ip_address)}: "
+                                f"{count}"
+                            )
                     else:
                         print(
                             "  No source IPs found in failed-login events."
@@ -270,8 +321,8 @@ def main():
                     if repeated_ips:
                         for finding in repeated_ips:
                             print(
-                                f"  [{finding['severity'].upper()}] "
-                                f"{finding['ip_address']}: "
+                                f"  [{_safe_terminal_text(finding['severity']).upper()}] "
+                                f"{_safe_terminal_text(finding['ip_address'])}: "
                                 f"{finding['failed_login_count']} "
                                 "failed-login entries"
                             )
@@ -286,13 +337,11 @@ def main():
                         for event in report["suspicious_events"]:
                             print(
                                 f"  Line {event['line_number']}: "
-                                f"{event['event_type']} - "
-                                f"{event['message']}"
+                                f"{_safe_terminal_text(event['event_type'])} - "
+                                f"{_safe_terminal_text(event['message'])}"
                             )
                     else:
-                        print(
-                            "  No matching failed-login events detected."
-                        )
+                        print("  No suspicious events detected.")
 
                     print(
                         "\nNote: These are rule-based indicators, "
@@ -355,11 +404,16 @@ def main():
                     print("\nFinding Explanation")
                     print("-" * 35)
                     print(f"Event type: {explanation['event_type']}")
-                    print(f"Severity: {explanation['severity']}")
-                    print(f"Explanation: {explanation['explanation']}")
+                    print(
+                        f"Severity: {_safe_terminal_text(explanation['severity'])}"
+                    )
+                    print(
+                        "Explanation: "
+                        f"{_safe_terminal_text(explanation['explanation'])}"
+                    )
                     print(
                         "Recommended action: "
-                        f"{explanation['recommended_action']}"
+                        f"{_safe_terminal_text(explanation['recommended_action'])}"
                     )
                     print(
                         f"AI-generated: {explanation['is_ai_generated']}"
@@ -418,9 +472,11 @@ def main():
                 print(f"Status: {ai_result['status']}")
 
                 if ai_result["ai_analysis"]:
-                    print(ai_result["ai_analysis"])
+                    print(
+                        _safe_terminal_text(ai_result["ai_analysis"])
+                    )
                 elif ai_result["error"]:
-                    print(ai_result["error"])
+                    print(_safe_terminal_text(ai_result["error"]))
                 else:
                     print("No findings required AI explanation.")
 
@@ -436,7 +492,9 @@ def main():
                 )
 
         except (OSError, ValueError, KeyError) as error:
-            print(f"\nError: {error}")
+            print(
+                f"\nError: {_safe_terminal_text(error)}"
+            )
 
         except KeyboardInterrupt:
             print("\nOperation cancelled by user.")

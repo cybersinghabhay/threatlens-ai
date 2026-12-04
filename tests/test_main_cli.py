@@ -125,3 +125,79 @@ def test_cli_local_ai_unavailable_preserves_report(monkeypatch, capsys):
     assert "Repeated failed-login IPs: 1" in output
     assert "Status: unavailable" in output
     assert "Local AI server is unavailable." in output
+
+
+
+
+def test_safe_terminal_text_escapes_control_characters():
+    """Verify that terminal control characters are displayed safely."""
+
+    unsafe_text = "Warning:\x1b[31m RED\x1b[0m\tHidden"
+    result = main_module._safe_terminal_text(unsafe_text)
+
+    assert result == (
+        "Warning:\\x1b[31m RED\\x1b[0m\\x09Hidden"
+    )
+
+
+
+
+def test_safe_terminal_text_escapes_bidirectional_controls():
+    """Verify that bidirectional controls cannot disguise terminal text."""
+
+    unsafe_text = "Finding:\u202eexe.txt"
+    result = main_module._safe_terminal_text(unsafe_text)
+
+    assert result == "Finding:\\u202eexe.txt"
+
+
+
+
+def test_safe_terminal_text_preserves_normal_unicode_and_newlines():
+    """Verify that readable multilingual text and line breaks remain intact."""
+
+    normal_text = "Security alert: नमस्ते 🔐\nInvestigation required."
+
+    assert main_module._safe_terminal_text(normal_text) == normal_text
+
+
+
+
+def test_cli_log_report_escapes_terminal_control_characters(
+    monkeypatch,
+    capsys,
+):
+    """Verify that untrusted log messages are safely displayed."""
+
+    mock_report = {
+        "file_path": "synthetic_security.log",
+        "generated_at_utc": "2026-12-04T12:00:00Z",
+        "summary": {
+            "failed_login_count": 1,
+        },
+        "source_ip_counts": {},
+        "repeated_failed_login_ips": [],
+        "suspicious_events": [
+            {
+                "line_number": 1,
+                "event_type": "failed_login",
+                "message": "Login failed:\x1b[31m ALERT\x1b[0m",
+            }
+        ],
+    }
+
+    monkeypatch.setattr(
+        main_module,
+        "generate_log_report",
+        lambda *args, **kwargs: mock_report,
+    )
+
+    inputs = iter(["9", "synthetic_security.log", "", "4"])
+    monkeypatch.setattr("builtins.input", lambda _: next(inputs))
+
+    main_module.main()
+
+    output = capsys.readouterr().out
+
+    assert "Login failed:\\x1b[31m ALERT\\x1b[0m" in output
+    assert "Login failed:\x1b[31m ALERT\x1b[0m" not in output
