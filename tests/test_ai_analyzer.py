@@ -422,3 +422,39 @@ def test_ai_response_validation_does_not_modify_findings():
     analyzer.analyze_findings(findings)
 
     assert findings == original_findings
+
+
+@pytest.mark.parametrize("bidi_character", [
+    "\u202a",
+    "\u202b",
+    "\u202d",
+    "\u202e",
+    "\u2066",
+    "\u2067",
+    "\u2068",
+    "\u2069",
+])
+def test_ai_response_with_bidi_controls_is_rejected(bidi_character):
+    provider = MockAIProvider(
+        response=f"Security analysis {bidi_character}hidden text"
+    )
+    analyzer = AIAnalyzer(provider)
+
+    result = analyzer.analyze_findings([
+        {
+            "event_type": "failed_login",
+            "severity": "medium",
+            "failed_login_count": 5,
+        }
+    ])
+
+    assert result["status"] == "unavailable"
+    assert result["is_ai_generated"] is False
+    assert result["ai_analysis"] is None
+    assert result["findings"] == [
+        {
+            "event_type": "failed_login",
+            "severity": "medium",
+            "failed_login_count": 5,
+        }
+    ]

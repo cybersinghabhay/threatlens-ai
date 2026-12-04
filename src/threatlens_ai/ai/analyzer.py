@@ -171,10 +171,29 @@ class AIAnalyzer:
         if len(response) > AIAnalyzer.MAX_RESPONSE_LENGTH:
             raise ValueError("The AI response exceeded the length limit.")
 
-        # Allow normal formatting while rejecting other control characters.
+        # Reject bidirectional controls that can visually reorder terminal text.
+        bidi_controls = {
+            "\u061c",
+            "\u200e",
+            "\u200f",
+            "\u202a",
+            "\u202b",
+            "\u202c",
+            "\u202d",
+            "\u202e",
+            "\u2066",
+            "\u2067",
+            "\u2068",
+            "\u2069",
+        }
+
+        # Preserve normal formatting while rejecting unsafe control characters.
         if any(
-            unicodedata.category(char) == "Cc"
-            and char not in "\n\r\t"
+            (
+                unicodedata.category(char) == "Cc"
+                and char not in "\n\r\t"
+            )
+            or char in bidi_controls
             for char in response
         ):
             raise ValueError(
