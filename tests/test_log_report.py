@@ -321,3 +321,58 @@ def test_exported_json_contains_threat_context(tmp_path):
 
     assert "threat_context" in exported_report
     assert exported_report["threat_context"]["is_ai_generated"] is False
+
+
+def test_ai_analyzer_receives_only_minimized_findings(tmp_path):
+    """Verify that identifying and raw log data never reach the AI analyzer."""
+
+    log_file = tmp_path / "private_security.log"
+    log_file.write_text(
+        "Failed password for admin from 192.0.2.10 port 22 ssh2\n"
+        "Failed password for root from 192.0.2.10 port 22 ssh2\n",
+        encoding="utf-8",
+    )
+
+    class CaptureAnalyzer:
+        """Capture AI input so the test can inspect exactly what is shared."""
+
+        def __init__(self):
+            self.received_findings = None
+
+        def analyze_findings(self, findings):
+            self.received_findings = findings
+            return {
+                "status": "success",
+                "is_ai_generated": True,
+            }
+
+    ai_analyzer = CaptureAnalyzer()
+
+    generate_log_report(
+        str(log_file),
+        failed_login_threshold=2,
+        ai_analyzer=ai_analyzer,
+    )
+
+    # Only the explicitly approved fields should reach the AI analyzer.
+    assert len(ai_analyzer.received_findings) == 1
+
+    finding = ai_analyzer.received_findings[0]
+
+    assert set(finding.keys()) == {
+        "event_type",
+        "severity",
+        "failed_login_count",
+    }
+
+    assert finding["event_type"] == "repeated_failed_login"
+    assert finding["failed_login_count"] == 2
+
+    # Verify that identifying information and raw log content are excluded.
+    ai_input = json.dumps(ai_analyzer.received_findings)
+
+    assert "192.0.2.10" not in ai_input
+    assert "admin" not in ai_input
+    assert "root" not in ai_input
+    assert "private_security.log" not in ai_input
+    assert "Failed password" not in ai_input
