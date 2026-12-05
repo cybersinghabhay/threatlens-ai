@@ -64,6 +64,13 @@ def test_ipv6_version():
 
     assert result["version"] == 6
 
+def test_ipv6_documentation_address():
+    result = classify_ip_address("2001:db8::1")
+
+    assert result["valid"] is True
+    assert result["classification"] == "documentation"
+    assert result["version"] == 6
+    assert result["is_global"] is False
 
 def test_ip_address_whitespace_is_removed():
     result = classify_ip_address("  192.168.1.10  ")

@@ -16,11 +16,14 @@ PRIVATE_NETWORKS = (
     ipaddress.ip_network("fc00::/7"),
 )
 
-# RFC 5737 IPv4 documentation ranges.
+
+# IPv4 documentation ranges (RFC 5737) and IPv6 documentation
+# range (RFC 3849). These addresses are intended for examples and tests.
 DOCUMENTATION_NETWORKS = (
     ipaddress.ip_network("192.0.2.0/24"),
     ipaddress.ip_network("198.51.100.0/24"),
     ipaddress.ip_network("203.0.113.0/24"),
+    ipaddress.ip_network("2001:db8::/32"),
 )
 
 
