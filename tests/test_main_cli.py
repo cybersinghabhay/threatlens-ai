@@ -201,3 +201,63 @@ def test_cli_log_report_escapes_terminal_control_characters(
 
     assert "Login failed:\\x1b[31m ALERT\\x1b[0m" in output
     assert "Login failed:\x1b[31m ALERT\x1b[0m" not in output
+
+
+def test_cli_file_report_escapes_terminal_control_characters(
+    monkeypatch,
+    capsys,
+):
+    """Verify that nested file-report values cannot inject terminal controls."""
+
+    mock_report = {
+        "status": "modified",
+        "file_path": "sample.txt\x1b[31m",
+        "changes": {
+            "added": ["new_file.txt"],
+        },
+    }
+
+    monkeypatch.setattr(
+        main_module,
+        "generate_integrity_report",
+        lambda *args, **kwargs: mock_report,
+    )
+
+    inputs = iter(["2", "synthetic.txt", "baseline.json", "4"])
+    monkeypatch.setattr("builtins.input", lambda _: next(inputs))
+
+    main_module.main()
+
+    output = capsys.readouterr().out
+
+    assert "file_path: sample.txt\\x1b[31m" in output
+    assert "file_path: sample.txt\x1b[31m" not in output
+
+
+def test_cli_directory_comparison_escapes_terminal_control_characters(
+    monkeypatch,
+    capsys,
+):
+    """Verify that changed file paths cannot inject terminal controls."""
+
+    mock_changes = {
+        "added": ["new_file.txt\x1b[31m"],
+        "modified": [],
+        "deleted": [],
+    }
+
+    monkeypatch.setattr(
+        main_module,
+        "compare_directory_with_baseline",
+        lambda *args, **kwargs: mock_changes,
+    )
+
+    inputs = iter(["6", "synthetic_directory", "baseline.json", "4"])
+    monkeypatch.setattr("builtins.input", lambda _: next(inputs))
+
+    main_module.main()
+
+    output = capsys.readouterr().out
+
+    assert "new_file.txt\\x1b[31m" in output
+    assert "new_file.txt\x1b[31m" not in output

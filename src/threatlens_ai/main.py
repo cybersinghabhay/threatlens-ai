@@ -122,7 +122,8 @@ def main():
                 print("-" * 30)
 
                 for key, value in report.items():
-                    print(f"{key}: {value}")
+                    # Sanitize the complete representation, including nested paths.
+                    print(_safe_terminal_text(f"{key}: {value}"))
 
             elif choice == "3":
                 file_path = input("Enter file path: ").strip()
@@ -144,7 +145,9 @@ def main():
                 )
 
                 print("\nIntegrity report exported successfully.")
-                print(f"Report saved to: {saved_path}")
+                print(
+                    f"Report saved to: {_safe_terminal_text(saved_path)}"
+                )
 
             elif choice == "4":
                 print("Thank you for using ThreatLens AI.")
@@ -166,7 +169,9 @@ def main():
 
                 print("\nDirectory baseline saved successfully.")
                 print(f"Files scanned: {len(hashes)}")
-                print(f"Baseline saved to: {baseline_path}")
+                print(
+                    f"Baseline saved to: {_safe_terminal_text(baseline_path)}"
+                )
 
             elif choice == "6":
                 directory_path = input(
@@ -191,7 +196,9 @@ def main():
 
                     if files:
                         for file_path in files:
-                            print(f"  - {file_path}")
+                            print(
+                                f"  - {_safe_terminal_text(file_path)}"
+                            )
                     else:
                         print("  None")
 
@@ -221,10 +228,14 @@ def main():
                 if choice == "7":
                     print("\nDirectory Integrity Report")
                     print("=" * 35)
-                    print(f"Directory: {report['directory_path']}")
+
+                    print(
+                        f"Directory: "
+                        f"{_safe_terminal_text(report['directory_path'])}"
+                    )
                     print(
                         f"Checked at (UTC): "
-                        f"{report['checked_at_utc']}"
+                        f"{_safe_terminal_text(report['checked_at_utc'])}"
                     )
                     print(f"Status: {report['status']}")
                     print(f"Total changes: {report['total_changes']}")
@@ -240,7 +251,9 @@ def main():
 
                         if files:
                             for file_path in files:
-                                print(f"  - {file_path}")
+                                print(
+                                    f"  - {_safe_terminal_text(file_path)}"
+                                )
                         else:
                             print("  None")
 
@@ -258,7 +271,9 @@ def main():
                     print("\nDirectory integrity report exported.")
                     print(f"Status: {report['status']}")
                     print(f"Total changes: {report['total_changes']}")
-                    print(f"Report saved to: {saved_path}")
+                    print(
+                        f"Report saved to: {_safe_terminal_text(saved_path)}"
+                    )
 
             elif choice in ("9", "10"):
                 log_path = input(
@@ -368,7 +383,9 @@ def main():
                         "Repeated failed-login IPs: "
                         f"{report['summary']['repeated_failed_login_ip_count']}"
                     )
-                    print(f"Report saved to: {saved_path}")
+                    print(
+                        f"Report saved to: {_safe_terminal_text(saved_path)}"
+                    )
 
             elif choice == "11":
                 print("\nExplain a Security Finding")
