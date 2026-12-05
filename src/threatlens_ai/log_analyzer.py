@@ -7,6 +7,9 @@ from pathlib import Path
 from .ip_intelligence import classify_ip_address
 
 
+# Maximum accepted security log size (50 MiB).
+MAX_LOG_FILE_SIZE_BYTES = 50 * 1024 * 1024
+
 # Common log messages that may indicate failed authentication.
 FAILED_LOGIN_PATTERNS = [
     re.compile(r"failed password", re.IGNORECASE),
@@ -85,7 +88,7 @@ def enrich_event_with_ip(event: dict, log_line: str) -> dict:
 
 
 def extract_timestamp(log_line: str):
-    """Extract and validate a timestamp from a log line."""
+    """Extract and validate a timestamp from the log line."""
 
     match = TIMESTAMP_PATTERN.search(log_line)
 
@@ -108,6 +111,7 @@ def extract_timestamp(log_line: str):
 def analyze_log_file(
     log_path: str,
     failed_login_threshold: int = 5,
+    max_file_size_bytes: int = MAX_LOG_FILE_SIZE_BYTES,
 ) -> dict:
     """Analyze a text log file for suspicious patterns and repeated failed logins."""
 
@@ -122,6 +126,16 @@ def analyze_log_file(
             "Failed login threshold must be a positive integer."
         )
 
+    # Validate the maximum accepted log-file size.
+    if (
+        not isinstance(max_file_size_bytes, int)
+        or isinstance(max_file_size_bytes, bool)
+        or max_file_size_bytes < 1
+    ):
+        raise ValueError(
+            "Maximum log file size must be a positive integer."
+        )
+
     path = Path(log_path)
 
     if not path.exists():
@@ -132,6 +146,15 @@ def analyze_log_file(
     if not path.is_file():
         raise ValueError(
             f"Expected a file, not a directory: {path}"
+        )
+
+    # Reject oversized files before reading their contents.
+    file_size = path.stat().st_size
+
+    if file_size > max_file_size_bytes:
+        raise ValueError(
+            f"Log file exceeds the maximum allowed size "
+            f"of {max_file_size_bytes} bytes."
         )
 
     failed_login_count = 0
@@ -262,10 +285,10 @@ def analyze_log_file(
             severity = "high" if count >= 10 else "medium"
 
             repeated_failed_login_ips.append({
-    "ip_address": ip_address,
-    "failed_login_count": count,
-    "severity": severity,
-})
+                "ip_address": ip_address,
+                "failed_login_count": count,
+                "severity": severity,
+            })
 
     return {
         "file_path": str(path.resolve()),

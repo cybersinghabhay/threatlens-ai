@@ -471,3 +471,58 @@ def test_unknown_event_type_has_unknown_severity():
     from threatlens_ai.log_analyzer import get_event_severity
 
     assert get_event_severity("unexpected_event") == "unknown"
+
+
+def test_default_maximum_log_file_size_is_50_mib():
+    from threatlens_ai.log_analyzer import MAX_LOG_FILE_SIZE_BYTES
+
+    assert MAX_LOG_FILE_SIZE_BYTES == 50 * 1024 * 1024
+
+
+def test_log_file_within_custom_size_limit_is_analyzed(tmp_path):
+    log_file = tmp_path / "auth.log"
+    content = "Failed password for admin from 192.0.2.10\n"
+    log_file.write_text(content, encoding="utf-8")
+
+    report = analyze_log_file(
+        str(log_file),
+        max_file_size_bytes=log_file.stat().st_size,
+    )
+
+    assert report["failed_login_count"] == 1
+
+
+def test_log_file_exceeding_custom_size_limit_is_rejected(tmp_path):
+    log_file = tmp_path / "auth.log"
+    log_file.write_text("A" * 101, encoding="utf-8")
+
+    with pytest.raises(ValueError, match="maximum allowed size"):
+        analyze_log_file(
+            str(log_file),
+            max_file_size_bytes=100,
+        )
+
+
+def test_invalid_maximum_log_file_size_is_rejected(tmp_path):
+    log_file = tmp_path / "auth.log"
+    log_file.write_text("Normal log entry\n", encoding="utf-8")
+
+    for invalid_size in (0, -1, 2.5, True):
+        with pytest.raises(ValueError, match="positive integer"):
+            analyze_log_file(
+                str(log_file),
+                max_file_size_bytes=invalid_size,
+            )
+
+
+def test_log_file_exactly_at_size_limit_is_accepted(tmp_path):
+    log_file = tmp_path / "auth.log"
+    content = "Normal log entry\n"
+    log_file.write_text(content, encoding="utf-8")
+
+    report = analyze_log_file(
+        str(log_file),
+        max_file_size_bytes=log_file.stat().st_size,
+    )
+
+    assert report["total_lines"] == 1
