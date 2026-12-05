@@ -602,3 +602,55 @@ def test_final_log_line_without_newline_is_analyzed(tmp_path):
 
     assert report["total_lines"] == 1
     assert report["failed_login_count"] == 1
+
+def test_cr_only_log_lines_are_analyzed_correctly(tmp_path):
+    log_file = tmp_path / "auth.log"
+    log_file.write_bytes(
+        b"Failed password for user\r"
+        b"Accepted password for user\r"
+    )
+
+    report = analyze_log_file(str(log_file))
+
+    assert report["total_lines"] == 2
+    assert report["failed_login_count"] == 1
+
+
+def test_log_file_growing_during_read_is_rejected(tmp_path, monkeypatch):
+    log_file = tmp_path / "auth.log"
+    log_file.write_bytes(b"Normal log entry\n")
+
+    original_open = type(log_file).open
+
+    def growing_open(self, *args, **kwargs):
+        handle = original_open(self, *args, **kwargs)
+
+        if self == log_file and args and args[0] == "rb":
+            # Simulate another process appending data after the size check.
+            with original_open(self, "ab") as append_handle:
+                append_handle.write(b"Extra data beyond the limit\n")
+
+        return handle
+
+    monkeypatch.setattr(type(log_file), "open", growing_open)
+
+    with pytest.raises(ValueError, match="maximum allowed size"):
+        analyze_log_file(
+            str(log_file),
+            max_file_size_bytes=log_file.stat().st_size,
+        )
+
+def test_crlf_split_across_read_chunks_is_analyzed_correctly(tmp_path):
+    log_file = tmp_path / "auth.log"
+
+    # Place CR at byte 8192 so LF is read in the next 8 KiB chunk.
+    log_file.write_bytes(
+        (b"A" * 8191)
+        + b"\r\n"
+        + b"Failed password for user\r\n"
+    )
+
+    report = analyze_log_file(str(log_file))
+
+    assert report["total_lines"] == 2
+    assert report["failed_login_count"] == 1
