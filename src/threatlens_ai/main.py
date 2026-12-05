@@ -93,9 +93,10 @@ def main():
         print("11. Explain a security finding")
         print("12. Analyze a security log with Local AI")
 
-        choice = input("\nEnter your choice (1-12): ").strip()
-
         try:
+            # Keep menu input inside the handler so interruptions are handled.
+            choice = input("\nEnter your choice (1-12): ").strip()
+
             if choice == "1":
                 file_path = input("Enter file path: ").strip()
                 baseline_path = input(
@@ -507,6 +508,10 @@ def main():
                 print(
                     "Invalid choice. Please enter a number from 1 to 12."
                 )
+
+        except EOFError:
+            print("\nInput stream closed. Exiting ThreatLens AI.")
+            break
 
         except (OSError, ValueError, KeyError) as error:
             print(

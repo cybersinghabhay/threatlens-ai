@@ -261,3 +261,44 @@ def test_cli_directory_comparison_escapes_terminal_control_characters(
 
     assert "new_file.txt\\x1b[31m" in output
     assert "new_file.txt\x1b[31m" not in output
+
+
+def test_cli_exits_cleanly_when_input_stream_closes(monkeypatch, capsys):
+    """Verify that EOFError exits the CLI without a traceback."""
+
+    def raise_eof(_prompt):
+        raise EOFError
+
+    monkeypatch.setattr("builtins.input", raise_eof)
+
+    main_module.main()
+
+    output = capsys.readouterr().out
+
+    assert "Input stream closed. Exiting ThreatLens AI." in output
+    assert "Traceback" not in output
+
+
+def test_cli_recovers_from_keyboard_interrupt_at_menu(monkeypatch, capsys):
+    """Verify that Ctrl+C returns the user to the menu."""
+
+    responses = iter(["4"])
+    interrupted = False
+
+    def mock_input(_prompt):
+        nonlocal interrupted
+
+        if not interrupted:
+            interrupted = True
+            raise KeyboardInterrupt
+
+        return next(responses)
+
+    monkeypatch.setattr("builtins.input", mock_input)
+
+    main_module.main()
+
+    output = capsys.readouterr().out
+
+    assert "Operation cancelled by user." in output
+    assert "Thank you for using ThreatLens AI." in output
