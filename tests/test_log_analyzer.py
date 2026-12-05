@@ -654,3 +654,67 @@ def test_crlf_split_across_read_chunks_is_analyzed_correctly(tmp_path):
 
     assert report["total_lines"] == 2
     assert report["failed_login_count"] == 1
+
+
+def test_default_maximum_log_events_is_100000():
+    from threatlens_ai.log_analyzer import MAX_LOG_EVENTS
+
+    assert MAX_LOG_EVENTS == 100_000
+
+
+def test_log_with_exactly_100000_events_is_accepted(tmp_path):
+    log_file = tmp_path / "maximum_events.log"
+
+    # Generate exactly the default maximum number of warning events.
+    log_file.write_text(
+        "WARNING: Test event\n" * 100_000,
+        encoding="utf-8",
+    )
+
+    report = analyze_log_file(str(log_file))
+
+    assert len(report["suspicious_events"]) == 100_000
+    assert report["warning_count"] == 100_000
+
+
+def test_log_exceeding_100000_events_is_rejected(tmp_path):
+    log_file = tmp_path / "excessive_events.log"
+
+    # Generate one event more than the default maximum.
+    log_file.write_text(
+        "WARNING: Test event\n" * 100_001,
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match="maximum allowed event count"):
+        analyze_log_file(str(log_file))
+
+
+
+def test_custom_maximum_event_limit_is_enforced(tmp_path):
+    log_file = tmp_path / "custom_events.log"
+
+    log_file.write_text(
+        "WARNING: First event\n"
+        "WARNING: Second event\n"
+        "WARNING: Third event\n",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match="maximum allowed event count"):
+        analyze_log_file(
+            str(log_file),
+            max_events=2,
+        )
+
+
+def test_invalid_maximum_event_limit_is_rejected(tmp_path):
+    log_file = tmp_path / "auth.log"
+    log_file.write_text("WARNING: Test event\n", encoding="utf-8")
+
+    for invalid_limit in (0, -1, 2.5, True):
+        with pytest.raises(ValueError, match="positive integer"):
+            analyze_log_file(
+                str(log_file),
+                max_events=invalid_limit,
+            )

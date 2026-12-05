@@ -15,6 +15,10 @@ MAX_LOG_FILE_SIZE_BYTES = 50 * 1024 * 1024
 # This prevents a single unusually long line from consuming excessive memory.
 MAX_LOG_LINE_SIZE_BYTES = 64 * 1024
 
+# Maximum number of detected events retained during one log analysis.
+# This prevents event collections from growing without an application limit.
+MAX_LOG_EVENTS = 100_000
+
 # Read log files in small chunks instead of loading the entire file into memory.
 # This also allows us to enforce the file-size limit while reading.
 LOG_READ_CHUNK_SIZE_BYTES = 8192
@@ -264,6 +268,7 @@ def analyze_log_file(
     failed_login_threshold: int = 5,
     max_file_size_bytes: int = MAX_LOG_FILE_SIZE_BYTES,
     max_line_size_bytes: int = MAX_LOG_LINE_SIZE_BYTES,
+    max_events: int = MAX_LOG_EVENTS,
 ) -> dict:
     """Analyze a text log file for suspicious patterns and repeated failed logins."""
 
@@ -297,6 +302,17 @@ def analyze_log_file(
     ):
         raise ValueError(
             "Maximum log line size must be a positive integer."
+        )
+
+    # Validate the maximum number of detected events.
+    # Reject bool because bool is a subclass of int in Python.
+    if (
+        not isinstance(max_events, int)
+        or isinstance(max_events, bool)
+        or max_events < 1
+    ):
+        raise ValueError(
+            "Maximum event count must be a positive integer."
         )
 
     path = Path(log_path)
@@ -334,6 +350,23 @@ def analyze_log_file(
 
     # Store detected events for later reporting and investigation.
     suspicious_events = []
+
+    def append_suspicious_event(event, log_line):
+        """
+        Add a detected event only when the configured event limit allows it.
+
+        Rejecting excess events prevents an incomplete report from being
+        returned as though the entire log had been successfully analyzed.
+        """
+        if len(suspicious_events) >= max_events:
+            raise ValueError(
+                f"Log analysis exceeds the maximum allowed event count "
+                f"of {max_events}."
+            )
+
+        suspicious_events.append(
+            enrich_event_with_ip(event, log_line)
+        )
 
     # Track the last processed line number.
     total_lines = 0
@@ -382,9 +415,7 @@ def analyze_log_file(
                 }
 
                 # Enrich the event with its source IP and IP intelligence.
-                suspicious_events.append(
-                    enrich_event_with_ip(event, text)
-                )
+                append_suspicious_event(event, text)
 
                 # Count IP addresses only in failed-login events.
                 # Successful logins and other event types do not contribute
@@ -407,9 +438,7 @@ def analyze_log_file(
                     "message": text,
                 }
 
-                suspicious_events.append(
-                    enrich_event_with_ip(event, text)
-                )
+                append_suspicious_event(event, text)
 
             # Detect and record warning events.
             if re.search(
@@ -427,9 +456,7 @@ def analyze_log_file(
                     "message": text,
                 }
 
-                suspicious_events.append(
-                    enrich_event_with_ip(event, text)
-                )
+                append_suspicious_event(event, text)
 
             # Detect and record error and critical events.
             # The elif ensures a line matching both is recorded as an error,
@@ -445,9 +472,7 @@ def analyze_log_file(
                     "message": text,
                 }
 
-                suspicious_events.append(
-                    enrich_event_with_ip(event, text)
-                )
+                append_suspicious_event(event, text)
 
             elif re.search(r"\bcritical\b", text, re.IGNORECASE):
                 error_count += 1
@@ -460,9 +485,7 @@ def analyze_log_file(
                     "message": text,
                 }
 
-                suspicious_events.append(
-                    enrich_event_with_ip(event, text)
-                )
+                append_suspicious_event(event, text)
 
     # Detect IP addresses reaching the configured threshold.
     repeated_failed_login_ips = []
