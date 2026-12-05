@@ -526,3 +526,79 @@ def test_log_file_exactly_at_size_limit_is_accepted(tmp_path):
     )
 
     assert report["total_lines"] == 1
+
+
+def test_default_maximum_log_line_size_is_64_kib():
+    from threatlens_ai.log_analyzer import MAX_LOG_LINE_SIZE_BYTES
+
+    assert MAX_LOG_LINE_SIZE_BYTES == 64 * 1024
+
+
+def test_log_line_within_custom_size_limit_is_analyzed(tmp_path):
+    log_file = tmp_path / "auth.log"
+    content = "Failed password " + ("A" * 100)
+    log_file.write_text(content + "\n", encoding="utf-8")
+
+    report = analyze_log_file(
+        str(log_file),
+        max_line_size_bytes=log_file.stat().st_size,
+    )
+
+    assert report["failed_login_count"] == 1
+
+
+def test_log_line_exceeding_custom_size_limit_is_rejected(tmp_path):
+    log_file = tmp_path / "auth.log"
+    log_file.write_text("A" * 101 + "\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="line 1"):
+        analyze_log_file(
+            str(log_file),
+            max_line_size_bytes=100,
+        )
+
+
+def test_invalid_maximum_log_line_size_is_rejected(tmp_path):
+    log_file = tmp_path / "auth.log"
+    log_file.write_text("Normal log entry\n", encoding="utf-8")
+
+    for invalid_size in (0, -1, 2.5, True):
+        with pytest.raises(ValueError, match="positive integer"):
+            analyze_log_file(
+                str(log_file),
+                max_line_size_bytes=invalid_size,
+            )
+
+
+def test_multibyte_utf8_line_size_is_enforced(tmp_path):
+    log_file = tmp_path / "unicode.log"
+    log_file.write_text("é" * 51 + "\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="line 1"):
+        analyze_log_file(
+            str(log_file),
+            max_line_size_bytes=100,
+        )
+
+
+def test_crlf_log_lines_are_analyzed_correctly(tmp_path):
+    log_file = tmp_path / "auth.log"
+    log_file.write_bytes(
+        b"Failed password for user\r\n"
+        b"Accepted password for user\r\n"
+    )
+
+    report = analyze_log_file(str(log_file))
+
+    assert report["total_lines"] == 2
+    assert report["failed_login_count"] == 1
+
+
+def test_final_log_line_without_newline_is_analyzed(tmp_path):
+    log_file = tmp_path / "auth.log"
+    log_file.write_bytes(b"Failed password for user")
+
+    report = analyze_log_file(str(log_file))
+
+    assert report["total_lines"] == 1
+    assert report["failed_login_count"] == 1

@@ -10,6 +10,9 @@ from .ip_intelligence import classify_ip_address
 # Maximum accepted security log size (50 MiB).
 MAX_LOG_FILE_SIZE_BYTES = 50 * 1024 * 1024
 
+# Maximum accepted security log line size (64 KiB).
+MAX_LOG_LINE_SIZE_BYTES = 64 * 1024
+
 # Common log messages that may indicate failed authentication.
 FAILED_LOGIN_PATTERNS = [
     re.compile(r"failed password", re.IGNORECASE),
@@ -112,6 +115,7 @@ def analyze_log_file(
     log_path: str,
     failed_login_threshold: int = 5,
     max_file_size_bytes: int = MAX_LOG_FILE_SIZE_BYTES,
+    max_line_size_bytes: int = MAX_LOG_LINE_SIZE_BYTES,
 ) -> dict:
     """Analyze a text log file for suspicious patterns and repeated failed logins."""
 
@@ -136,6 +140,15 @@ def analyze_log_file(
             "Maximum log file size must be a positive integer."
         )
 
+    # Validate the maximum accepted log-line size.
+    if (
+        not isinstance(max_line_size_bytes, int)
+        or isinstance(max_line_size_bytes, bool)
+        or max_line_size_bytes < 1
+    ):
+        raise ValueError(
+            "Maximum log line size must be a positive integer."
+        )
     path = Path(log_path)
 
     if not path.exists():
@@ -165,13 +178,45 @@ def analyze_log_file(
     suspicious_events = []
     total_lines = 0
 
-    with path.open(
-        "r",
-        encoding="utf-8",
-        errors="replace",
-    ) as log_file:
-        for line_number, line in enumerate(log_file, start=1):
+    # Track actual bytes read to enforce the file-size limit during reading.
+    bytes_read = 0
+    line_number = 0
+
+    with path.open("rb") as log_file:
+        while True:
+            remaining_file_bytes = max_file_size_bytes - bytes_read
+
+            # Read at most one byte beyond either configured limit.
+            read_limit = min(
+                max_line_size_bytes + 1,
+                remaining_file_bytes + 1,
+            )
+            raw_line = log_file.readline(read_limit)
+
+            if not raw_line:
+                break
+
+            bytes_read += len(raw_line)
+
+            # Reject files that grow beyond the configured limit while reading.
+            if bytes_read > max_file_size_bytes:
+                raise ValueError(
+                    f"Log file exceeds the maximum allowed size "
+                    f"of {max_file_size_bytes} bytes."
+                )
+
+            # Include the line terminator when measuring line size.
+            if len(raw_line) > max_line_size_bytes:
+                raise ValueError(
+                    f"Log line {line_number + 1} exceeds the maximum "
+                    f"allowed size of {max_line_size_bytes} bytes."
+                )
+
+            line_number += 1
             total_lines = line_number
+
+            # Preserve the existing replacement behavior for invalid UTF-8.
+            line = raw_line.decode("utf-8", errors="replace")
             text = line.strip()
 
             # Skip empty lines.
