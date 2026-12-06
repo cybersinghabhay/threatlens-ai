@@ -50,3 +50,10 @@ def test_factory_accepts_custom_local_configuration():
 def test_factory_rejects_unsupported_provider_types(provider_type):
     with pytest.raises(ValueError):
         create_ai_provider(provider_type=provider_type)
+
+
+def test_factory_normalizes_provider_type():
+    """Accept provider names with mixed case and surrounding whitespace."""
+    provider = create_ai_provider(provider_type=" LOCAL ")
+
+    assert isinstance(provider, LocalAIProvider)
