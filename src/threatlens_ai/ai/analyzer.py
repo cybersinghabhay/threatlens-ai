@@ -42,10 +42,14 @@ class AIAnalyzer:
                 f"{field_name} must be a string."
             )
 
+        # Bound the raw input before processing it to avoid unnecessary work
+        # on unexpectedly large or untrusted field values.
+        bounded_value = value[:AIAnalyzer.MAX_FIELD_LENGTH]
+
         sanitized = re.sub(
             r"[^a-zA-Z0-9_.-]",
             "_",
-            value.strip(),
+            bounded_value.strip(),
         )
 
         if not sanitized:

@@ -458,3 +458,17 @@ def test_ai_response_with_bidi_controls_is_rejected(bidi_character):
             "failed_login_count": 5,
         }
     ]
+
+
+def test_field_processing_is_bounded_before_sanitization():
+    provider = MockAIProvider()
+    analyzer = AIAnalyzer(provider)
+
+    analyzer.analyze_findings([
+        {
+            "event_type": " " * 100_000 + "repeated_failed_login",
+            "severity": "high",
+        }
+    ])
+
+    assert '"event_type":"unknown"' in provider.received_prompt
