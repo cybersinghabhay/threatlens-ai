@@ -450,3 +450,48 @@ def test_rejects_invalid_api_keys(api_key):
 
     with pytest.raises(ValueError, match="API key"):
         LocalAIProvider(api_key=api_key)
+
+
+def test_environment_proxies_are_disabled(monkeypatch):
+    """Ensure local AI requests bypass environment-configured proxies."""
+
+    captured_handlers = []
+
+    def mock_build_opener(*handlers):
+        captured_handlers.extend(handlers)
+
+        return MockOpener(
+            response=MockResponse(
+                json.dumps(
+                    {
+                        "choices": [
+                            {
+                                "message": {
+                                    "content": "Direct local response."
+                                }
+                            }
+                        ]
+                    }
+                ).encode("utf-8")
+            )
+        )
+
+    monkeypatch.setattr(
+        local_provider,
+        "build_opener",
+        mock_build_opener,
+    )
+
+    provider = LocalAIProvider()
+    result = provider.analyze("Synthetic proxy test.")
+
+    assert result == "Direct local response."
+
+    proxy_handlers = [
+        handler
+        for handler in captured_handlers
+        if isinstance(handler, local_provider.ProxyHandler)
+    ]
+
+    assert len(proxy_handlers) == 1
+    assert proxy_handlers[0].proxies == {}

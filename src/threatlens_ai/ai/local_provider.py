@@ -5,7 +5,13 @@ import os
 
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
-from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+from urllib.request import (
+    HTTPRedirectHandler,
+    ProxyHandler,
+    Request,
+    build_opener,
+)
 
 from threatlens_ai.ai.base import BaseAIProvider
 
@@ -126,8 +132,12 @@ class LocalAIProvider(BaseAIProvider):
         )
 
         try:
-            # Create an opener that refuses HTTP redirects.
-            opener = build_opener(NoRedirectHandler())
+            # Disable environment-configured proxies so local prompts and API keys
+            # are sent directly to the loopback AI server.
+            opener = build_opener(
+                ProxyHandler({}),
+                NoRedirectHandler(),
+            )
 
             with opener.open(request, timeout=self.timeout) as response:
                 response_body = response.read(self.MAX_RESPONSE_SIZE + 1)
