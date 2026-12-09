@@ -718,3 +718,19 @@ def test_invalid_maximum_event_limit_is_rejected(tmp_path):
                 str(log_file),
                 max_events=invalid_limit,
             )
+
+
+def test_invalid_utf8_bytes_are_replaced_without_failing_analysis(tmp_path):
+    log_file = tmp_path / "invalid_utf8.log"
+
+    # Include an invalid UTF-8 byte in an otherwise recognizable log entry.
+    log_file.write_bytes(
+        b"Failed password for test-user \xff\n"
+    )
+
+    report = analyze_log_file(str(log_file))
+
+    # Invalid bytes should be replaced, not crash the analysis.
+    assert report["failed_login_count"] == 1
+    assert len(report["suspicious_events"]) == 1
+    assert "\ufffd" in report["suspicious_events"][0]["message"]

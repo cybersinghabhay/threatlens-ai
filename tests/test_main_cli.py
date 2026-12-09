@@ -302,3 +302,128 @@ def test_cli_recovers_from_keyboard_interrupt_at_menu(monkeypatch, capsys):
 
     assert "Operation cancelled by user." in output
     assert "Thank you for using ThreatLens AI." in output
+
+
+def test_cli_file_integrity_workflow_end_to_end(tmp_path, monkeypatch, capsys):
+    """Verify baseline creation, integrity reporting, and JSON export through the CLI."""
+
+    import json
+
+    # Keep all test files inside pytest's temporary directory.
+    sample = tmp_path / "sample.txt"
+    baseline = tmp_path / "baseline.json"
+    report_file = tmp_path / "integrity_report.json"
+
+    sample.write_text("ThreatLens synthetic test data", encoding="utf-8")
+
+    # Simulate a complete user session: create baseline, view report,
+    # export report, and exit.
+    inputs = iter([
+        "1", str(sample), str(baseline),
+        "2", str(sample), str(baseline),
+        "3", str(sample), str(baseline), str(report_file),
+        "4",
+    ])
+    monkeypatch.setattr("builtins.input", lambda _: next(inputs))
+
+    main_module.main()
+
+    output = capsys.readouterr().out
+
+    # Confirm that the CLI created both files and exported a valid report.
+    assert baseline.is_file()
+    assert report_file.is_file()
+
+    exported_report = json.loads(report_file.read_text(encoding="utf-8"))
+
+    assert exported_report["status"] == "INTEGRITY OK: No changes detected."
+    assert exported_report["expected_sha256"] == exported_report["current_sha256"]
+    assert "INTEGRITY OK: No changes detected." in output
+    assert "Thank you for using ThreatLens AI." in output
+
+
+def test_cli_directory_integrity_workflow_end_to_end(
+    tmp_path, monkeypatch, capsys
+):
+    """Verify directory baseline, comparison, and JSON export through the CLI."""
+
+    import json
+
+    # Create an isolated directory containing synthetic test data.
+    monitored_dir = tmp_path / "monitored"
+    monitored_dir.mkdir()
+
+    (monitored_dir / "example.txt").write_text(
+        "Original content",
+        encoding="utf-8",
+    )
+
+    baseline = tmp_path / "directory_baseline.json"
+    report_file = tmp_path / "directory_report.json"
+
+    # Simulate the complete directory workflow.
+    inputs = iter([
+        "5", str(monitored_dir), str(baseline),
+        "6", str(monitored_dir), str(baseline),
+        "8", str(monitored_dir), str(baseline), str(report_file),
+        "4",
+    ])
+    monkeypatch.setattr("builtins.input", lambda _: next(inputs))
+
+    main_module.main()
+
+    output = capsys.readouterr().out
+
+    assert baseline.is_file()
+    assert report_file.is_file()
+
+    exported_report = json.loads(
+        report_file.read_text(encoding="utf-8")
+    )
+
+    assert exported_report["status"] == "NO CHANGES DETECTED"
+    assert exported_report["total_changes"] == 0
+    assert "Thank you for using ThreatLens AI." in output
+
+
+def test_cli_security_log_workflow_end_to_end(
+    tmp_path, monkeypatch, capsys
+):
+    """Verify security-log analysis and JSON export through the CLI."""
+
+    import json
+
+    # Use synthetic log entries and a documentation-only IP address.
+    log_file = tmp_path / "synthetic_security.log"
+    report_file = tmp_path / "security_report.json"
+
+    log_file.write_text(
+        "2026-10-20 09:00:00 Failed password for admin from 192.0.2.10\n"
+        "2026-10-20 10:00:00 WARNING: unusual activity\n"
+        "2026-10-20 11:00:00 ERROR: service unavailable\n",
+        encoding="utf-8",
+    )
+
+    # Select log analysis, export its JSON report, and exit.
+    inputs = iter([
+        "9", str(log_file), "1",
+        "10", str(log_file), "1", str(report_file),
+        "4",
+    ])
+    monkeypatch.setattr("builtins.input", lambda _: next(inputs))
+
+    main_module.main()
+
+    output = capsys.readouterr().out
+
+    assert report_file.is_file()
+
+    exported_report = json.loads(
+        report_file.read_text(encoding="utf-8")
+    )
+
+    assert exported_report["report_type"] == "security_log_analysis"
+    assert exported_report["summary"]["failed_login_count"] == 1
+    assert exported_report["summary"]["warning_count"] == 1
+    assert exported_report["summary"]["error_count"] == 1
+    assert "Thank you for using ThreatLens AI." in output

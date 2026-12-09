@@ -231,6 +231,29 @@ def test_connection_error_is_handled_safely(monkeypatch):
         provider.analyze("Synthetic test prompt.")
 
 
+
+def test_timeout_error_is_handled_safely(monkeypatch):
+    def raise_timeout(request, timeout=None):
+        raise TimeoutError("Synthetic connection timeout")
+
+    monkeypatch.setattr(
+        "threatlens_ai.ai.local_provider.build_opener",
+        lambda *args, **kwargs: type(
+            "MockOpener",
+            (),
+            {"open": staticmethod(raise_timeout)},
+        )(),
+    )
+
+    provider = LocalAIProvider()
+
+    with pytest.raises(
+        RuntimeError,
+        match="Could not communicate with the local AI server.",
+    ):
+        provider.analyze("Synthetic security analysis prompt")
+
+
 def test_prompt_is_not_exposed_in_connection_error(monkeypatch):
     mock_opener = MockOpener(
         error=URLError("Connection refused")
