@@ -1,129 +1,288 @@
-# 🛡️ ThreatLens AI
+# THREATLENS AI
 
-### AI-Ready Cybersecurity Investigation & Threat Analysis Toolkit
+### See the threat. Understand the evidence.
 
-<p align="center">
-  <strong>Detect. Analyze. Investigate. Understand.</strong>
-</p>
+**A privacy-conscious cybersecurity investigation toolkit combining deterministic security analysis, digital forensics concepts, and optional local AI assistance.**
 
-<p align="center">
-  A modular, cross-platform cybersecurity toolkit for file integrity monitoring, security log analysis, suspicious activity detection, and structured digital investigations.
-</p>
-
-<p align="center">
-  <img src="https://img.shields.io/badge/Python-3.14-blue?logo=python&logoColor=white" alt="Python 3.14">
-  <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20Linux-blue" alt="Windows and Linux">
-  <img src="https://img.shields.io/badge/License-MIT-green" alt="MIT License">
-  <img src="https://img.shields.io/badge/Tests-116%20Passing-brightgreen" alt="116 passing tests">
-  <img src="https://img.shields.io/badge/Status-Active%20Development-orange" alt="Active development">
-</p>
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+![Platform: Windows and Linux](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux-555555)
+![Local AI Support](https://img.shields.io/badge/AI-Local%20AI%20Support-8A2BE2)
+[![MIT License](https://img.shields.io/badge/License-MIT-2EA44F)](LICENSE)
+![Completed Portfolio Project](https://img.shields.io/badge/Status-Completed%20Portfolio%20Project-2EA44F)
 
 ---
 
+## 01. Overview
 
----
+**ThreatLens AI** is an open-source, modular cybersecurity investigation toolkit developed with Python.
 
-## 🔍 Overview
+It brings together file integrity verification, security log analysis, IP address classification, investigation timelines, evidence-aware explanations, MITRE ATT&CK context, and structured reporting in one application.
 
-**ThreatLens AI** is a cybersecurity investigation toolkit developed to bring essential security analysis capabilities together in one modular Python application.
+The project follows a simple principle:
 
-It focuses on identifying suspicious activity, monitoring file and directory integrity, analyzing security logs, organizing investigation evidence, and generating structured security reports.
+> Security analysis should be driven by evidence, not assumptions.
 
-The project combines traditional rule-based detection with an architecture designed to support future AI-assisted investigation and threat intelligence capabilities.
+ThreatLens AI combines deterministic, rule-based analysis with optional local AI assistance. The deterministic engine identifies supported indicators and produces structured findings. The AI layer helps explain those findings without replacing the underlying evidence or making the final security decision.
 
-Rather than simply reporting suspicious events, ThreatLens AI aims to help users understand what happened, examine relevant evidence, assess initial severity, and communicate findings through readable reports.
+### What makes it interesting?
 
-> **Current implementation:** Detection and finding explanations are rule-based. AI-powered analysis and external threat intelligence integrations are planned development milestones.
+- Modular Python architecture.
+- Privacy-conscious local AI integration.
+- Evidence-aware security explanations.
+- Offline IP address classification.
+- Potential MITRE ATT&CK technique mapping.
+- JSON and interactive HTML reporting.
+- Automated testing across core modules.
 
-## ⚡ Key Features
+## 02. Key Features
 
-| Module | Functionality |
+| Module | Capabilities |
 |---|---|
-| 🔐 File Integrity Monitoring | SHA-256 hashing, baseline creation, and file modification detection |
-| 📁 Directory Integrity Monitoring | Recursive directory scanning and added, modified, and deleted file detection |
-| 📊 Security Log Analyzer | Detection of failed logins, successful logins, warnings, errors, and critical events |
-| 🚨 Suspicious Activity Detection | Identification of repeated failed login attempts |
-| 🎯 Severity Classification | Initial severity assignment to detected security events and findings |
-| 🔎 Severity Filtering | Filter events and findings by severity without modifying original evidence |
-| 🧠 Finding Explainer | Rule-based explanations and recommended actions |
-| 🕒 Investigation Timeline | Chronological organization of security events |
-| 📄 JSON Reporting | Structured investigation reports for further processing |
-| 🌐 HTML Security Dashboard | Browser-readable reports with interactive severity filtering |
+| File Integrity | SHA-256 hashing, validated baselines and integrity comparison |
+| Directory Integrity | Recursive snapshots and added, modified and deleted file identification |
+| Security Log Analysis | Failed logins, successful logins, warnings, errors and critical events |
+| IP Intelligence | Offline IPv4 and IPv6 classification |
+| Threat Context | Evidence-based explanations and investigation guidance |
+| Severity Filtering | Validated filtering of events and findings |
+| Investigation Timeline | Chronological event organization |
+| Finding Explainer | Deterministic explanations and recommended investigation steps |
+| MITRE ATT&CK | Potential technique mapping for supported findings |
+| Local AI | Optional AI-assisted finding explanations |
+| JSON Reporting | Structured machine-readable reports |
+| HTML Dashboard | Interactive security investigation reports |
 
-## 🏗️ Architecture
+## 03. Architecture
 
-ThreatLens AI follows a modular architecture that separates detection, investigation, and reporting responsibilities.
+ThreatLens AI uses a modular architecture that separates event analysis, investigation context, AI assistance and reporting.
 
-```text
-ThreatLens AI
-│
-├── File Integrity Module
-│   ├── SHA-256 Hashing
-│   ├── Baseline Management
-│   └── Directory Integrity Monitoring
-│
-├── Security Log Analysis
-│   ├── Log Event Detection
-│   ├── Failed Login Analysis
-│   ├── Successful Login Detection
-│   ├── Warning / Error / Critical Events
-│   └── Timestamp Extraction
-│
-├── Investigation Engine
-│   ├── Severity Classification
-│   ├── Severity Filtering
-│   ├── Finding Explanations
-│   └── Chronological Timeline
-│
-└── Reporting Engine
-    ├── JSON Reports
-    └── HTML Security Dashboard
+```mermaid
+flowchart TD
+    A["ThreatLens AI CLI"] --> B["Core Security Modules"]
+
+    B --> C["File Integrity"]
+    B --> D["Directory Integrity"]
+    B --> E["Security Log Analyzer"]
+
+    E --> F["Event Detection"]
+    F --> G["IP Classification"]
+    F --> H["Severity Filtering"]
+    F --> I["Investigation Timeline"]
+
+    G --> J["Threat Context"]
+    H --> K["Finding Integration"]
+    I --> K
+    J --> K
+
+    K --> L["Finding Explainer"]
+    K --> M["MITRE ATT&CK Mapping"]
+
+    L --> N["Optional Local AI Analyzer"]
+    M --> O["Reporting Engine"]
+    N --> O
+
+    C --> O
+    D --> O
+
+    O --> P["JSON Reports"]
+    O --> Q["HTML Dashboard"]
 ```
 
-### Design Principles
+### Design principles
 
-- **Modularity:** Keep individual security capabilities independent and maintainable.
-- **Evidence preservation:** Filtering and presentation should not modify original investigation evidence.
-- **Separation of concerns:** Keep detection, severity classification, and explanations separate.
-- **Cross-platform compatibility:** Design for Windows and Linux.
-- **Privacy awareness:** Avoid unnecessary exposure of sensitive information.
-- **Human verification:** Treat automated findings as investigation indicators, not definitive proof of an attack.
+- **Modularity:** Independent modules with clearly defined responsibilities.
+- **Evidence-first analysis:** Findings originate from deterministic analysis.
+- **Privacy awareness:** Minimize information passed to the AI layer.
+- **Human verification:** Automated indicators are not treated as proof of compromise.
+- **Maintainability:** Small, testable components and structured interfaces.
+- **Cross-platform development:** Python-based implementation for Windows and Linux.
 
-## 🖥️ Technology Stack
+## 04. How Investigation Works
+
+The security log investigation pipeline follows these stages:
+
+1. **Input:** Read a security log file within configured resource limits.
+2. **Detection:** Identify supported event patterns.
+3. **Classification:** Assign initial severity and classify detected IP addresses.
+4. **Investigation:** Organize events chronologically and generate threat context.
+5. **Explanation:** Produce deterministic finding explanations and potential ATT&CK mappings.
+6. **AI assistance:** Optionally submit minimized finding data to a compatible local AI provider.
+7. **Reporting:** Generate structured JSON and HTML reports.
+
+The AI component is an additional explanation layer. It does not independently establish that an attack occurred.
+
+## 05. Local AI Integration
+
+ThreatLens AI includes an optional local AI provider using an OpenAI-compatible chat-completions interface.
+
+The current development setup uses:
+
+- **Model:** Gemma 3 1B Instruct.
+- **Runtime:** llama.cpp.
+- **Provider interface:** OpenAI-compatible local HTTP endpoint.
+- **Integration:** Python-based provider and AI analyzer modules.
+
+The model is optional. Core deterministic analysis does not require an AI server.
+
+### Privacy-conscious prompt design
+
+Before sending findings to the AI analyzer, ThreatLens AI constructs a minimized representation containing permitted fields such as:
+
+- Event type.
+- Severity.
+- Failed-login count.
+
+The AI analyzer does not include source IP addresses, usernames, file paths or raw log messages in its generated prompt.
+
+Additional safeguards include:
+
+- Maximum finding count.
+- Input field length restrictions.
+- Count validation.
+- Response size and content validation.
+- Graceful handling of unavailable AI services.
+- Preservation of deterministic findings when AI analysis fails.
+
+**Important:** AI-generated explanations are advisory and are not independently verified as factual. The complete security report may still contain IP addresses, file paths and raw log messages. Review reports before sharing them.
+
+### Local endpoint configuration
+
+The current CLI integration expects a compatible local endpoint at:
+
+```text
+http://127.0.0.1:18080/v1/chat/completions
+```
+
+The local provider also supports optional Bearer API-key authentication through the `THREATLENS_AI_API_KEY` environment variable.
+
+The provider restricts HTTP endpoints to literal loopback addresses, rejects redirects, disables environment-configured proxies and enforces a response-size limit.
+
+HTTP is not encrypted. The loopback restriction is an important part of this local-only design; do not expose the endpoint to an untrusted network.
+
+A compatible local server must be running before selecting the AI-enabled CLI option. A Kali VM, Gemma model or llama.cpp installation is not required for the core toolkit.
+
+## 06. Security Analysis Capabilities
+
+### File integrity verification
+
+- Calculate SHA-256 hashes.
+- Save validated JSON baselines.
+- Compare current file content against saved hashes.
+- Identify content changes.
+
+### Directory integrity
+
+- Recursively scan directories.
+- Generate directory snapshots.
+- Identify added, modified and deleted files.
+- Save updated baselines using atomic file-writing operations.
+
+These are baseline-based checks, not continuous real-time file monitoring.
+
+### Security log analysis
+
+The analyzer currently supports patterns for:
+
+- Failed authentication attempts.
+- Successful password authentication.
+- Warning events.
+- Error events.
+- Critical events.
+- Timestamp extraction.
+- Repeated failed-login identification.
+
+Configurable thresholds are used for repeated failed-login indicators.
+
+### IP address classification
+
+The offline IP intelligence module uses Python's standard-library `ipaddress` functionality to classify IPv4 and IPv6 addresses.
+
+It recognizes categories including:
+
+- Public.
+- Private.
+- Loopback.
+- Link-local.
+- Documentation.
+- Reserved.
+- Multicast.
+- Unspecified.
+- Invalid.
+
+This is address classification, not malicious-IP reputation analysis.
+
+### MITRE ATT&CK context
+
+Supported repeated failed-login findings can be mapped to:
+
+- **Technique:** T1110 — Brute Force.
+- **Tactic:** Credential Access.
+- **Mapping type:** Potential.
+
+The mapping is a contextual investigation reference, not confirmation of a particular attack technique.
+
+## 07. Reporting
+
+ThreatLens AI provides two main report formats.
+
+### JSON reports
+
+Structured reports support further processing, inspection and integration with other tools.
+
+### HTML security dashboard
+
+The standalone HTML report provides:
+
+- Summary cards.
+- Event severity information.
+- Repeated failed-login indicators.
+- Finding explanations.
+- Threat context.
+- Investigation timeline.
+- Interactive severity filtering.
+- Expandable report JSON.
+
+Untrusted report content is HTML-escaped before being inserted into the generated dashboard.
+
+Reports may contain sensitive investigation data. Store and share them accordingly.
+
+## 08. Technology Stack
 
 | Technology | Purpose |
 |---|---|
-| Python | Core application development |
+| Python 3.11+ | Core application |
 | Pytest | Automated testing |
 | SHA-256 | File integrity verification |
-| JSON | Structured report generation |
-| HTML / CSS | Security report presentation |
-| JavaScript | Interactive HTML dashboard filtering |
-| Git & GitHub | Version control and project collaboration |
-| VS Code | Development environment |
+| JSON | Structured data and reports |
+| HTML / CSS | Report dashboard |
+| JavaScript | Dashboard filtering |
+| llama.cpp | Optional local AI runtime |
+| Gemma 3 1B Instruct | Example local language model |
+| Git & GitHub | Version control |
 
-## 🚀 Installation & Setup
+The core implementation uses Python's standard library for its main functionality. Pytest is used for development and testing.
+
+## 09. Installation
 
 ### Prerequisites
 
-- Python 3.14 (the current development environment)
-- Git
-- Windows or Linux
-- Terminal or PowerShell
+- Python 3.11 or newer.
+- Git.
+- Windows or Linux.
+- Terminal or PowerShell.
 
-### 1. Clone the repository
+### Step 1 — Clone the repository
 
 ```bash
 git clone https://github.com/cybersinghabhay/threatlens-ai.git
 ```
 
-### 2. Navigate to the project directory
+### Step 2 — Navigate to the project
 
 ```bash
 cd threatlens-ai
 ```
 
-### 3. Create a virtual environment
+### Step 3 — Create a virtual environment
 
 **Windows — PowerShell**
 
@@ -139,119 +298,168 @@ python3 -m venv .venv
 source .venv/bin/activate
 ```
 
-### 4. Install the project
+### Step 4 — Install the project
 
 ```bash
+python -m pip install --upgrade pip
 python -m pip install -e .
 ```
 
-### 5. Launch ThreatLens AI
+### Step 5 — Install testing tools
+
+```bash
+python -m pip install pytest
+```
+
+## 10. Usage
+
+Launch the interactive CLI:
 
 ```bash
 python -m threatlens_ai.main
 ```
 
-## 🧪 Testing
+### Available CLI operations
 
-ThreatLens AI uses **Pytest** to validate its modules and help maintain application reliability.
+| Option | Operation |
+|---|---|
+| 1 | Save file integrity baseline |
+| 2 | Generate file integrity report |
+| 3 | Export file integrity report to JSON |
+| 4 | Exit |
+| 5 | Save directory integrity baseline |
+| 6 | Compare directory against baseline |
+| 7 | Generate directory integrity report |
+| 8 | Export directory integrity report to JSON |
+| 9 | Analyze a security log |
+| 10 | Export security log analysis report to JSON |
+| 11 | Explain a security finding |
+| 12 | Analyze a security log with Local AI |
 
-Run the complete test suite:
+The AI-enabled option requires a compatible local endpoint. All other core operations can be used without it.
+
+## 11. Running Tests
+
+ThreatLens AI uses Pytest for automated testing.
+
+Run the complete suite:
 
 ```bash
 python -m pytest -v
 ```
 
-<details>
-<summary><strong>Current testing status</strong></summary>
+Run a specific module's tests:
 
-The latest recorded complete test run reported:
+```bash
+python -m pytest tests/test_log_analyzer.py -v
+```
 
-- **116 tests passed**
-- No failing tests in that run.
+The test suite covers integrity checking, directory comparison, log analysis, AI integration, provider validation, reporting, severity filtering, IP classification and other core modules.
 
-Test coverage includes file integrity, directory monitoring, log analysis, severity filtering, investigation timelines, and report generation.
+The test count should be taken from a fresh full test run rather than a hardcoded historical number.
 
-</details>
+## 12. Project Structure
 
-## 🗺️ Development Roadmap
+```text
+threatlens-ai/
+|
+├── src/
+│   └── threatlens_ai/
+│       ├── ai/
+│       │   ├── analyzer.py
+│       │   ├── base.py
+│       │   ├── factory.py
+│       │   └── local_provider.py
+│       │
+│       ├── atomic_writer.py
+│       ├── directory_integrity.py
+│       ├── directory_monitor.py
+│       ├── directory_report.py
+│       ├── file_integrity.py
+│       ├── file_integrity_demo.py
+│       ├── finding_explainer.py
+│       ├── finding_integration.py
+│       ├── html_report.py
+│       ├── integrity_report.py
+│       ├── investigation_timeline.py
+│       ├── ip_intelligence.py
+│       ├── log_analyzer.py
+│       ├── log_report.py
+│       ├── main.py
+│       ├── mitre_attack.py
+│       ├── severity_filter.py
+│       └── threat_context.py
+│
+├── tests/
+│   └── test_*.py
+│
+├── .gitignore
+├── LICENSE
+├── pyproject.toml
+└── README.md
+```
 
-ThreatLens AI is actively evolving. The roadmap reflects completed functionality and planned development.
+## 13. Security Considerations and Limitations
 
-### Completed
+ThreatLens AI is an investigation and analysis toolkit, not a replacement for a production SIEM, EDR, antivirus solution or intrusion detection platform.
 
-- [x] SHA-256 file integrity monitoring
-- [x] File integrity baseline validation
-- [x] Structured file integrity reports
-- [x] Directory integrity monitoring
-- [x] Added, modified, and deleted file detection
-- [x] Security log analysis
-- [x] Repeated failed-login detection
-- [x] Successful login event detection
-- [x] Warning, error, and critical event collection
-- [x] Timestamp extraction
-- [x] JSON security reports
-- [x] HTML security dashboard
-- [x] Rule-based finding explanations
-- [x] Chronological investigation timeline
-- [x] Security event severity classification
-- [x] Interactive severity filtering
+Current limitations include:
 
-### Planned
+- Log detection relies on supported text patterns and may not understand every log format.
+- Repeated failed-login counts are calculated across the complete input file, not within a configurable time window.
+- An indicator does not establish malicious intent or successful compromise.
+- IP classification is offline and does not provide reputation, GeoIP or WHOIS intelligence.
+- MITRE ATT&CK mappings are potential contextual references.
+- SHA-256 baselines are not signed or tamper-proof.
+- Directory scanning is snapshot-based rather than continuous.
+- AI explanations can be inaccurate and require human review.
+- JSON and HTML reports can contain sensitive information.
 
-- [ ] IP address validation and classification
-- [ ] Threat intelligence API integration
-- [ ] AI-assisted security finding analysis
-- [ ] Local AI model integration
-- [ ] Hosted AI model support
-- [ ] Advanced event correlation
-- [ ] Enhanced investigation workflows
-- [ ] Expanded automated testing and documentation
+The project is designed to support investigation, learning and security analysis while keeping these boundaries explicit.
 
-## 🔒 Security & Privacy
+## 14. Project Completion
 
-Security and privacy are important considerations throughout ThreatLens AI development.
+ThreatLens AI brings together the core capabilities developed throughout this project, combining cybersecurity analysis, digital investigation techniques, structured reporting and optional local AI assistance in a single modular application.
 
-The project follows these principles:
+The project demonstrates practical implementation of file and directory integrity verification, security log analysis, IP address classification, evidence-based threat context, MITRE ATT&CK mapping, automated finding explanations and interactive security reporting. It also incorporates privacy-conscious AI integration, input validation, resource limits and automated testing to support a more reliable investigation workflow.
 
-- Never expose passwords, credentials, API keys, or authentication tokens in reports or source control.
-- Prefer synthetic security logs for development and testing.
-- Validate IP addresses before performing threat intelligence enrichment.
-- Avoid unnecessarily transmitting private, loopback, or reserved IP addresses to external services.
-- Keep security detection independent of AI-generated explanations.
-- Preserve original evidence when filtering or presenting findings.
-- Require human verification before treating automated findings as confirmed malicious activity.
+Built with a focus on security, maintainability and practical learning, ThreatLens AI represents the completed scope of this development journey. The repository is maintained as a finished portfolio project and is available for demonstration, technical review and learning.
 
-## 🎯 Long-Term Vision
+**Built with curiosity. Driven by evidence. Designed with security in mind.**
 
-The vision is to evolve ThreatLens AI into a modular, AI-assisted cybersecurity investigation platform.
+## 15. Contributing
 
-Future development will focus on combining:
+Contributions, suggestions and constructive feedback are welcome.
 
-- Traditional security monitoring and detection.
-- IP intelligence and threat context enrichment.
-- AI-assisted investigation and finding explanations.
-- Local and hosted AI model integration.
-- Investigation correlation and evidence analysis.
-- Structured, evidence-based reporting.
+If you want to contribute:
 
-The goal is to build a practical toolkit that demonstrates the intersection of **Cybersecurity, Digital Investigation, Python Development, and Artificial Intelligence**.
+1. Fork the repository.
+2. Create a feature branch.
+3. Make focused changes.
+4. Add or update tests.
+5. Run the test suite.
+6. Submit a pull request describing the change.
 
-## 🤝 Contributions
+Please avoid submitting real credentials, private logs, personal IP information or other sensitive investigation data.
 
-Suggestions, bug reports, feature requests, and improvements are welcome.
+## 16. License
 
-If you discover an issue or have an idea for improving ThreatLens AI, feel free to open a GitHub Issue.
+This project is licensed under the **MIT License**.
 
-## 📜 License
+See the [LICENSE](LICENSE) file for details.
 
-ThreatLens AI is released under the [MIT License](LICENSE).
+## 17. Author
+
+**Abhay Pratap Singh**
+
+Cybersecurity | Digital Forensics | Python | AI-assisted Security Engineering
+
+GitHub: [@cybersinghabhay](https://github.com/cybersinghabhay)
 
 ---
 
 <p align="center">
-
-**ThreatLens AI — Bringing clarity to cybersecurity investigations.**
-
-Built with Python, cybersecurity knowledge, and a vision for AI-assisted security.
-
+  <strong>THREATLENS AI</strong><br>
+  See the threat. Understand the evidence.<br><br>
+  <sub>Built with curiosity. Driven by evidence. Designed with security in mind.</sub>
 </p>
