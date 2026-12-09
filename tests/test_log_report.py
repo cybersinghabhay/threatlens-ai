@@ -376,3 +376,49 @@ def test_ai_analyzer_receives_only_minimized_findings(tmp_path):
     assert "root" not in ai_input
     assert "private_security.log" not in ai_input
     assert "Failed password" not in ai_input
+
+
+def test_log_report_contains_mitre_attack_mapping(tmp_path):
+    """Verify that repeated failed-login findings include ATT&CK metadata."""
+
+    log_file = tmp_path / "security.log"
+    output_file = tmp_path / "security_report.json"
+
+    log_file.write_text(
+        "Failed password for admin from 192.0.2.10\n"
+        "Failed password for root from 192.0.2.10\n",
+        encoding="utf-8",
+    )
+
+    report = generate_log_report(
+        str(log_file),
+        failed_login_threshold=2,
+    )
+
+    # Verify that the mapping is attached to the explained finding.
+    assert len(report["explained_findings"]) == 1
+
+    finding = report["explained_findings"][0]
+    mapping = finding["mitre_attack"]
+
+    assert mapping["technique_id"] == "T1110"
+    assert mapping["technique_name"] == "Brute Force"
+    assert mapping["tactic"] == "Credential Access"
+    assert mapping["mapping_type"] == "potential"
+
+    # Verify that original detection evidence remains available.
+    assert finding["ip_address"] == "192.0.2.10"
+    assert finding["failed_login_count"] == 2
+
+    # Verify that the mapping survives JSON export.
+    export_log_report(report, str(output_file))
+
+    exported_report = json.loads(
+        output_file.read_text(encoding="utf-8")
+    )
+
+    assert (
+        exported_report["explained_findings"][0]["mitre_attack"]
+        ["technique_id"]
+        == "T1110"
+    )
