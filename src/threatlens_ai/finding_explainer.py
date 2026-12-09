@@ -7,7 +7,7 @@ replace the existing detection engine.
 
 
 def explain_finding(finding: dict) -> dict:
-    """Return an explanation and recommended action for a finding."""
+    """Return an evidence-aware explanation and recommended action."""
 
     if not isinstance(finding, dict):
         raise TypeError("finding must be a dictionary")
@@ -21,13 +21,36 @@ def explain_finding(finding: dict) -> dict:
     if not isinstance(severity, str):
         raise ValueError("severity must be a string")
 
+    failed_login_count = finding.get("failed_login_count")
+
+    # Reject Boolean values explicitly because bool is a subclass of int.
+    if failed_login_count is not None:
+        if (
+            isinstance(failed_login_count, bool)
+            or not isinstance(failed_login_count, int)
+            or failed_login_count <= 0
+        ):
+            raise ValueError(
+                "failed_login_count must be a positive integer"
+            )
+
     if event_type == "repeated_failed_login":
-        explanation = (
-            "Multiple failed login attempts were detected for "
-            "the same source. This may indicate a brute-force "
-            "attempt, but it could also result from a user "
-            "entering an incorrect password repeatedly."
-        )
+        # Include the actual detection count when available.
+        if failed_login_count is not None:
+            explanation = (
+                f"{failed_login_count} failed login attempts were "
+                "detected for the same source. This may indicate a "
+                "brute-force attempt, but it could also result from "
+                "a user entering an incorrect password repeatedly."
+            )
+        else:
+            explanation = (
+                "Multiple failed login attempts were detected for "
+                "the same source. This may indicate a brute-force "
+                "attempt, but it could also result from a user "
+                "entering an incorrect password repeatedly."
+            )
+
         recommended_action = (
             "Review the authentication logs, verify whether the "
             "activity is expected, and check for successful "

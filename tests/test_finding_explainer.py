@@ -65,3 +65,30 @@ def test_reject_non_string_event_type():
 def test_reject_non_string_severity():
     with pytest.raises(ValueError, match="severity must be a string"):
         explain_finding({"severity": 123})
+
+
+def test_explanation_includes_actual_failed_login_count():
+    result = explain_finding({
+        "event_type": "repeated_failed_login",
+        "severity": "high",
+        "failed_login_count": 12,
+    })
+
+    assert "12 failed login attempts" in result["explanation"]
+    assert "may indicate" in result["explanation"]
+    assert result["is_ai_generated"] is False
+
+
+@pytest.mark.parametrize(
+    "count",
+    [0, -1, 1.5, "12", True, False],
+)
+def test_reject_invalid_failed_login_count(count):
+    with pytest.raises(
+        ValueError,
+        match="failed_login_count must be a positive integer",
+    ):
+        explain_finding({
+            "event_type": "repeated_failed_login",
+            "failed_login_count": count,
+        })

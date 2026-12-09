@@ -60,3 +60,56 @@ def test_empty_findings_list():
     result = explain_repeated_failed_login([])
 
     assert result == []
+
+
+def test_explanation_uses_failed_login_count_and_preserves_original_ip():
+    findings = [
+        {
+            "ip_address": "192.0.2.10",
+            "failed_login_count": 12,
+            "severity": "high",
+        }
+    ]
+
+    result = explain_repeated_failed_login(findings)
+
+    assert "12 failed login attempts" in result[0]["explanation"]
+    assert result[0]["ip_address"] == "192.0.2.10"
+    assert "192.0.2.10" not in result[0]["explanation"]
+
+
+def test_ip_address_is_not_passed_to_explanation_engine(monkeypatch):
+    import threatlens_ai.finding_integration as integration
+
+    captured = {}
+
+    def fake_explain_finding(finding):
+        captured.update(finding)
+        return {
+            "event_type": finding["event_type"],
+            "severity": finding["severity"],
+            "explanation": "Synthetic test explanation.",
+            "recommended_action": "Review the evidence.",
+            "is_ai_generated": False,
+        }
+
+    monkeypatch.setattr(
+        integration,
+        "explain_finding",
+        fake_explain_finding,
+    )
+
+    integration.explain_repeated_failed_login([
+        {
+            "ip_address": "192.0.2.10",
+            "failed_login_count": 12,
+            "severity": "high",
+        }
+    ])
+
+    assert captured == {
+        "event_type": "repeated_failed_login",
+        "severity": "high",
+        "failed_login_count": 12,
+    }
+    assert "ip_address" not in captured

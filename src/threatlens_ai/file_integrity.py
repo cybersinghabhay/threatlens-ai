@@ -4,6 +4,8 @@ import json
 import re
 from pathlib import Path
 
+from threatlens_ai.atomic_writer import write_text_atomic
+
 
 def calculate_sha256(file_path: str) -> str:
     """Calculate the SHA-256 hash of a file."""
@@ -61,9 +63,10 @@ def save_baseline(file_path: str, baseline_path: str = "baseline.json") -> str:
     file_hash = calculate_sha256(str(target))
     data[str(target)] = file_hash
 
-    baseline_file.write_text(
+    # Atomically replace the baseline to reduce the risk of partial writes.
+    write_text_atomic(
+        baseline_file,
         json.dumps(data, indent=4),
-        encoding="utf-8",
     )
 
     return file_hash

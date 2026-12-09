@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 
+from threatlens_ai.atomic_writer import write_text_atomic
 from threatlens_ai.directory_monitor import scan_directory
 
 
@@ -13,9 +14,10 @@ def save_directory_baseline(
     file_hashes = scan_directory(directory_path)
     output_file = Path(baseline_path)
 
-    output_file.write_text(
+    # Atomically replace the directory baseline after the scan completes.
+    write_text_atomic(
+        output_file,
         json.dumps(file_hashes, indent=4),
-        encoding="utf-8",
     )
 
     return file_hashes

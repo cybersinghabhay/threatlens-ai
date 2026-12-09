@@ -1,6 +1,8 @@
 
 import json
 
+import pytest
+
 from threatlens_ai.directory_integrity import (
     compare_directory_with_baseline,
     save_directory_baseline,
@@ -123,3 +125,36 @@ def test_rejects_invalid_baseline_hash(tmp_path):
         compare_directory_with_baseline(
             str(monitored), str(baseline)
         )
+
+
+def test_preserves_existing_baseline_if_atomic_write_fails(
+    tmp_path,
+    monkeypatch,
+):
+    monitored = tmp_path / "monitored"
+    monitored.mkdir()
+
+    target = monitored / "example.txt"
+    target.write_text("Original content", encoding="utf-8")
+
+    baseline = tmp_path / "directory_baseline.json"
+    baseline.write_text('{"previous": "baseline"}', encoding="utf-8")
+
+    def simulate_replace_failure(source, destination):
+        raise OSError("Simulated replacement failure")
+
+    monkeypatch.setattr(
+        "threatlens_ai.atomic_writer.os.replace",
+        simulate_replace_failure,
+    )
+
+    with pytest.raises(OSError, match="Simulated replacement failure"):
+        save_directory_baseline(str(monitored), str(baseline))
+
+    # A failed replacement must not destroy the previous baseline.
+    assert baseline.read_text(encoding="utf-8") == (
+        '{"previous": "baseline"}'
+    )
+
+    # The temporary file must be removed after the failure.
+    assert list(tmp_path.glob(".directory_baseline.json.*.tmp")) == []
